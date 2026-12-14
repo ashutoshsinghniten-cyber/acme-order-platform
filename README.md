@@ -33,7 +33,7 @@ All inter-service calls use `RestTemplate` against the customer-service **API v1
 
 ## Run locally
 
-Requires JDK 17+, Maven 3.9+, and a MySQL 8 instance on `localhost:3306` (root/root).
+Requires JDK 21+, Maven 3.9+, and a MySQL 8 instance on `localhost:3306` (root/root).
 Each service creates its own schema on first start (Flyway manages tables).
 
 ```bash

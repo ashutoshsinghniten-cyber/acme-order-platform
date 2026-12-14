@@ -8,7 +8,7 @@ Follow it top to bottom. Steps 1–5 get everything working. Step 6 breaks it. S
 
 ## Prerequisites
 
-- JDK 17+ and Maven 3.9+ installed (`java -version`, `mvn -version`), **or** Docker.
+- JDK 21+ and Maven 3.9+ installed (`java -version`, `mvn -version`), **or** Docker.
 - MySQL 8 running on `localhost:3306` with user `root` / password `root`.
   (Change credentials via env vars `DB_USER` / `DB_PASSWORD` if different.)
 
