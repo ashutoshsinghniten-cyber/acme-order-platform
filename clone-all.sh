@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Clone all three service repos into this folder so docker-compose can build them.
 set -e
-ORG=rajk8292
+ORG=Saanvitechs
 for svc in customer-service order-service notification-service; do
   if [ -d "$svc" ]; then
     echo "skip $svc (already present)"

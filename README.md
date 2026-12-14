@@ -1,7 +1,7 @@
 > **Monorepo-style demo bundle.** The three services live in their own repos:
-> [customer-service](https://github.com/rajk8292/customer-service),
-> [order-service](https://github.com/rajk8292/order-service),
-> [notification-service](https://github.com/rajk8292/notification-service).
+> [customer-service](https://github.com/Saanvitechs/customer-service),
+> [order-service](https://github.com/Saanvitechs/order-service),
+> [notification-service](https://github.com/Saanvitechs/notification-service).
 > This repo holds the orchestration (`docker-compose.yml`), the database setup
 > (`db-setup.sql`) and the demo guide (`DEMO-RUNBOOK.md`).
 >
