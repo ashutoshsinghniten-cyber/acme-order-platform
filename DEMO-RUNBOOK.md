@@ -163,17 +163,24 @@ curl -i localhost:8082/api/v1/orders/1/invoice
 ```
 **Result:** same `502` — the invoice flow makes the same broken call.
 
-> To instead show the **silent data corruption** variant, in step 6d DON'T change the path
-> (keep `/api/v1`), only rename the fields. Then the order is created with
-> `customerName=null` and `customerEmail=null` — a worse, quieter bug.
+With the contract checks, the message names the real cause, e.g.
+`customer-service API changed: GET /api/v1/customers/{id} no longer exists`.
 
-### Error 3 — notification-service (forwarded payload)
+> **Fields renamed but path kept** (`/api/v1`): before the contract checks this was silent data
+> corruption (orders saved with `customerName=null`, `customerEmail=null`). Now the call fails:
+> `502 customer-service contract changed: response is missing [fullName, email]`, and nothing is saved.
 
-When the path is kept and only fields renamed, order-service forwards `email=null`:
+### Error 3 — order-service health and startup log (contract check)
+
+Every service publishes its live API at `GET /contract`; the services that call it compare that
+with what they use. After the customer-service change:
 ```
-POST /api/v1/notifications/send  =>  400 Bad Request
-fieldErrors: { "email": "must not be blank" }
+curl -i localhost:8082/actuator/health     # => 503, status DOWN
+  "customerServiceContract": { "status": "DOWN", "details": { "problems": [
+    "GET /api/v1/customers/{id}: response field 'email' is missing (renamed or removed)" ] } }
 ```
+The same appears in the order-service and notification-service logs as `CONTRACT BROKEN with customer-service`
+(on their next start), and in `.\check-services.ps1`. Started with `.\run-all.ps1`, all three services stop.
 
 ### Error 4 — notification-service (its own customer call)
 
@@ -193,10 +200,10 @@ Downstream dependency failure: Customer not found: 1
 
 | # | Broken endpoint | Service | Symptom |
 |---|---|---|---|
-| 1 | `POST /api/v1/orders` | order-service | 502 (path) / null contact (fields) |
-| 2 | `GET /api/v1/orders/{id}/invoice` | order-service | 502 / null billing |
-| 3 | `POST /api/v1/notifications/send` | notification-service | 400 — email blank |
-| 4 | `GET /api/v1/notifications/customer/{id}` | notification-service | 502 |
+| 1 | `POST /api/v1/orders` | order-service | 502 — "API changed" (path) / "contract changed: response is missing [...]" (fields) |
+| 2 | `GET /api/v1/orders/{id}/invoice` | order-service | 502, same messages |
+| 3 | `GET /actuator/health` | order-service | 503 DOWN — `customerServiceContract` lists each difference |
+| 4 | `GET /api/v1/notifications/customer/{id}` | notification-service | 502, same messages; its health is DOWN too |
 
 **This is the state your product analyzes** — it scans the customer-service change, finds every
 downstream reference to the old field/path, and raises one PR per downstream repo to fix them.

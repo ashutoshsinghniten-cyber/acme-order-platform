@@ -45,6 +45,56 @@ cd order-service && mvn spring-boot:run
 cd notification-service && mvn spring-boot:run
 ```
 
+## Contract checks: a change in one service is an error in the others
+
+Every service publishes its live API at `GET /contract` (each endpoint with its request and
+response fields), generated from its controllers, so it always matches the code.
+The services that call it declare what they use (`contract/ContractConfig.java`) and compare:
+
+| Service | Checks | Health key |
+|---|---|---|
+| order-service | customer-service `GET /api/v1/customers/{id}` reads `id, fullName, email`; notification-service `POST /api/v1/notifications/send` sends `customerId, email, subject, body` | `customerServiceContract`, `notificationServiceContract` |
+| notification-service | customer-service `GET /api/v1/customers/{id}/contact` reads `id, email` | `customerServiceContract` |
+
+If a field they use is renamed or removed, an endpoint moves, or a request now needs a field
+they don't send:
+- their `/actuator/health` turns **DOWN** and lists each difference, and the startup log shows `CONTRACT BROKEN`;
+- the affected API call returns **502** with the reason instead of saving `null`;
+- `run-all.ps1` stops all three services; `check-services.ps1` reports it.
+
+When you change a client on purpose, update its `ContractConfig` in the same commit.
+
+## Run all three together, or none (Windows)
+
+Keep the three service folders next to this one (e.g. `C:\React-Project\customer-service`).
+
+```powershell
+.\run-all.ps1              # build, start customer -> notification -> order, then watch
+.\run-all.ps1 -SkipBuild   # reuse the jars already in each target\ folder
+```
+
+- Before starting anything it checks that MySQL is reachable and ports 8081-8083 are free.
+- Each service must report `UP` on `/actuator/health` before the next one starts.
+- If any service fails to start, or later stops or stays unhealthy for 3 checks (15 s),
+  **all three are stopped** and the last lines of the failing service's log are shown.
+- Ctrl+C stops all three. Output of each service: `logs\<service>.log`.
+
+If PowerShell refuses to run scripts, use
+`powershell -ExecutionPolicy Bypass -File .\run-all.ps1`.
+
+## Check that everything is running correctly
+
+```powershell
+.\check-services.ps1
+```
+
+Works however the services were started (IntelliJ, `run-all.ps1`, Maven, Docker). It checks
+MySQL, each service's health (including its database), and the calls between services
+(notification -> customer, order -> customer). Exit code `0` = all passed.
+
+Single service by hand: open `http://localhost:8081/actuator/health` (8082, 8083 for the others);
+`"status":"UP"` means the service and its database connection are fine.
+
 ## Run with Docker
 
 ```bash
